@@ -76,7 +76,7 @@ public struct Dependency<Value>: _HasInitialValues {
     @Environment(\.dependencies) private var environmentValues
   #endif
 
-  private let keyPath: any SendableKeyPath<DependencyValues, Value>
+  @_spi(Internals) public let keyPath: any KeyPath<DependencyValues, Value> & Sendable
   private let filePath: StaticString
   private let fileID: StaticString
   private let line: UInt
@@ -199,28 +199,6 @@ public struct Dependency<Value>: _HasInitialValues {
   public mutating func install(_ values: DependencyValues) {
     installValues = values
   }
-
-  /// Whether this dependency is known to produce the same value as another.
-  ///
-  /// Two dependencies are identical when they read equal key paths from the same captured and
-  /// installed dependency values. This is a cheap check that may return `false` for dependencies
-  /// that would produce the same value, but it never returns `true` for dependencies that may not
-  /// when read in the same context.
-  @_spi(DependencyIdentity)
-  public func isIdentical(to other: Self) -> Bool {
-    guard
-      keyPath as AnyKeyPath == other.keyPath as AnyKeyPath,
-      initialValues._isIdentical(to: other.initialValues)
-    else { return false }
-    switch (installValues, other.installValues) {
-    case (nil, nil):
-      return true
-    case (let lhs?, let rhs?):
-      return lhs._isIdentical(to: rhs)
-    default:
-      return false
-    }
-  }
 }
 
 #if compiler(>=6)
@@ -334,10 +312,6 @@ package struct HashableType<T>: Hashable, Sendable {
   package let filePath: StaticString
   package let line: UInt
   package let column: UInt
-  // NB: Key path equality compares subscript arguments of different key types with the left-hand
-  //     side's '==', so the type is stored to keep '\.[key: HashableType<A>]' and
-  //     '\.[key: HashableType<B>]' from comparing equal.
-  private let type = ObjectIdentifier(T.self)
   package init(fileID: StaticString, filePath: StaticString, line: UInt, column: UInt) {
     self.fileID = fileID
     self.filePath = filePath
@@ -345,10 +319,10 @@ package struct HashableType<T>: Hashable, Sendable {
     self.column = column
   }
   package static func == (lhs: Self, rhs: Self) -> Bool {
-    lhs.type == rhs.type
+    true
   }
   package func hash(into hasher: inout Hasher) {
-    hasher.combine(type)
+    hasher.combine(ObjectIdentifier(T.self))
   }
 }
 

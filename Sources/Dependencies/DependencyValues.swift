@@ -406,14 +406,6 @@ public struct DependencyValues: Sendable {
     return values
   }
 
-  func _isIdentical(to other: Self) -> Bool {
-    // NB: 'Dictionary' has no identity check of its own, and its bits are a single reference.
-    cachedValues === other.cachedValues
-      && withUnsafeBytes(of: storage) { lhs in
-        withUnsafeBytes(of: other.storage) { rhs in lhs.elementsEqual(rhs) }
-      }
-  }
-
   func merging(_ other: Self) -> Self {
     var values = self
     values.storage.merge(other.storage, uniquingKeysWith: { $1 })

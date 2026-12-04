@@ -1,4 +1,4 @@
-@_spi(DependencyIdentity) @_spi(DependencyInstallation) import Dependencies
+import Dependencies
 import XCTest
 
 final class DependencyTests: XCTestCase {
@@ -197,65 +197,6 @@ final class DependencyTests: XCTestCase {
       XCTAssertEqual(int, 42)
     }
   }
-
-  func testIsIdentical() {
-    func dependency() -> Dependency<Int> { Dependency(\.int) }
-    XCTAssertTrue(dependency().isIdentical(to: dependency()))
-    XCTAssertFalse(dependency().isIdentical(to: Dependency(\.count)))
-  }
-
-  func testIsIdentical_DependencyKey() {
-    func dependency() -> Dependency<Int> { Dependency(IntKey.self) }
-    XCTAssertTrue(dependency().isIdentical(to: dependency()))
-    XCTAssertTrue(dependency().isIdentical(to: Dependency(IntKey.self)))
-    XCTAssertFalse(dependency().isIdentical(to: Dependency(CountKey.self)))
-  }
-
-  func testIsIdentical_CapturedValues() {
-    func dependency() -> Dependency<Int> { Dependency(\.int) }
-    let captured = DependencyValues._current
-    let restored = withDependencies {
-      $0 = captured
-    } operation: {
-      dependency()
-    }
-    let overridden = withDependencies {
-      $0.int = 1729
-    } operation: {
-      dependency()
-    }
-    let overriddenAgain = withDependencies {
-      $0.int = 1729
-    } operation: {
-      dependency()
-    }
-    XCTAssertTrue(dependency().isIdentical(to: restored))
-    XCTAssertFalse(dependency().isIdentical(to: overridden))
-    XCTAssertFalse(overridden.isIdentical(to: overriddenAgain))
-  }
-
-  func testIsIdentical_CapturedValuesInTask() async {
-    func dependency() -> Dependency<Int> { Dependency(\.int) }
-    let inherited = await Task { dependency() }.value
-    let overridden = await withDependencies {
-      $0.int = 1729
-    } operation: {
-      await Task { dependency() }.value
-    }
-    XCTAssertTrue(dependency().isIdentical(to: inherited))
-    XCTAssertFalse(dependency().isIdentical(to: overridden))
-  }
-
-  func testIsIdentical_InstalledValues() {
-    func dependency() -> Dependency<Int> { Dependency(\.int) }
-    let values = DependencyValues._current
-    var installed = dependency()
-    installed.install(values)
-    var installedAgain = dependency()
-    installedAgain.install(values)
-    XCTAssertTrue(installed.isIdentical(to: installedAgain))
-    XCTAssertFalse(installed.isIdentical(to: dependency()))
-  }
 }
 
 private class Model {
@@ -296,16 +237,4 @@ extension DependencyValues {
 private enum StringKey: DependencyKey {
   static let liveValue = "hello"
   static let testValue = "goodbye"
-}
-
-extension DependencyValues {
-  fileprivate var count: Int {
-    get { self[CountKey.self] }
-    set { self[CountKey.self] = newValue }
-  }
-}
-
-private enum CountKey: DependencyKey {
-  static let liveValue = -1
-  static let testValue = 0
 }

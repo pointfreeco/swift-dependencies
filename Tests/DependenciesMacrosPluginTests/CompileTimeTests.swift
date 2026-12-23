@@ -8,6 +8,12 @@ import IssueReporting
   var identifier: String
 }
 
+@DependencyClient private struct ClientWithEscapedEndpoints {
+  var `return`: () throws -> Int
+  var `switch`: (_ value: Int) -> Void
+  var `default`: Int = 0
+}
+
 #if compiler(>=6.2) && canImport(SwiftSyntax602)
   @DependencyClient
   struct ClientWithNonisolatedNonsendingEndpoints {

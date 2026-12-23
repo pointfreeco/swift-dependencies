@@ -1350,4 +1350,50 @@ final class DependencyClientMacroTests: BaseTestCase {
       """
     }
   }
+
+  func testEscapedIdentifier() {
+    assertMacro {
+      """
+      @DependencyClient
+      struct Client {
+        var `return`: () throws -> Int
+        var `switch`: (_ value: Int) -> Void
+        var `default`: Int = 0
+      }
+      """
+    } expansion: {
+      """
+      struct Client {
+        @DependencyEndpoint
+        var `return`: () throws -> Int
+        @DependencyEndpoint @available(iOS, deprecated: 9999, message: "This property has a method equivalent that is preferred for autocomplete via this deprecation. It is perfectly fine to use for overriding and accessing via '@Dependency'.") @available(macOS, deprecated: 9999, message: "This property has a method equivalent that is preferred for autocomplete via this deprecation. It is perfectly fine to use for overriding and accessing via '@Dependency'.") @available(tvOS, deprecated: 9999, message: "This property has a method equivalent that is preferred for autocomplete via this deprecation. It is perfectly fine to use for overriding and accessing via '@Dependency'.") @available(watchOS, deprecated: 9999, message: "This property has a method equivalent that is preferred for autocomplete via this deprecation. It is perfectly fine to use for overriding and accessing via '@Dependency'.")
+        var `switch`: (_ value: Int) -> Void
+        var `default`: Int = 0
+
+        init(
+          `return`: @escaping () throws -> Int,
+          `switch`: @escaping (_ value: Int) -> Void,
+          `default`: Int = 0
+        ) {
+          #if DEBUG
+          func __dependencyClientIsolationProbe() {
+          }
+          #sourceLocation(file: "Test.swift", line: 1)
+          #IsolationCheck(client: __dependencyClientIsolationProbe)
+          #sourceLocation()
+          #endif
+          self._return = `return`
+          self._switch = `switch`
+          self.`default` = `default`
+        }
+
+        init(
+          `default`: Int = 0
+        ) {
+          self.`default` = `default`
+        }
+      }
+      """
+    }
+  }
 }

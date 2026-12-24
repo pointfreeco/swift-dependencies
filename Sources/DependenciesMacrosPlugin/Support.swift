@@ -192,7 +192,7 @@ extension MacroExpansionContext {
         node: node,
         message: MacroExpansionErrorMessage(
           """
-          Default value required for non-throwing closure '\(identifier)'
+          Default value required for closure '\(identifier)'
 
           Defaults are required so that the macro can generate a default, "unimplemented" version \
           of the dependency\(clientName.map { " via '\($0)()'"} ?? ""). The default value can be \
@@ -242,6 +242,16 @@ extension TypeEffectSpecifiersSyntax {
       throwsClause != nil
     #else
       throwsSpecifier != nil
+    #endif
+  }
+
+  var throwsAnyError: Bool {
+    #if canImport(SwiftSyntax600)
+      guard let errorType = throwsClause?.type else { return hasThrowsClause }
+      return ["Error", "any Error", "Swift.Error", "any Swift.Error"]
+        .contains(errorType.trimmedDescription)
+    #else
+      hasThrowsClause
     #endif
   }
 }

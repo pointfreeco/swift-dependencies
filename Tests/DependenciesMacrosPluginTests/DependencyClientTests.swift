@@ -47,6 +47,35 @@
             """
       }
     }
+
+    func testUnimplementedWithTypedThrowingEndpoint() {
+      let client = ClientWithTypedThrowingEndpoints()
+
+      XCTExpectFailure {
+        $0.compactDescription == """
+          failed - Unimplemented: 'ClientWithTypedThrowingEndpoints.fetch'
+          """
+      }
+
+      do throws(ClientWithTypedThrowingEndpoints.Failure) {
+        _ = try client.fetch(id: 42)
+        XCTFail("ClientWithTypedThrowingEndpoints.fetch should throw an error.")
+      } catch {
+        XCTAssertEqual(error, .notFound)
+      }
+    }
+
+    func testUnimplementedWithTypedThrowingVoidEndpoint() throws {
+      let client = ClientWithTypedThrowingEndpoints()
+
+      XCTExpectFailure {
+        $0.compactDescription == """
+          failed - Unimplemented: 'ClientWithTypedThrowingEndpoints.signOut'
+          """
+      }
+
+      try client.signOut()
+    }
   }
 
   @DependencyClient
@@ -59,5 +88,12 @@
     var fetch: () -> Int = { 42 }
     static let line = #line
     var fetchWithUnimplemented: () -> Int = { unimplemented(placeholder: 42) }
+  }
+
+  @DependencyClient
+  struct ClientWithTypedThrowingEndpoints {
+    enum Failure: Error { case notFound }
+    var fetch: (_ id: Int) throws(Failure) -> Int = { _ in throw .notFound }
+    var signOut: () throws(Failure) -> Void
   }
 #endif

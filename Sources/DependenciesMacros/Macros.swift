@@ -83,13 +83,13 @@
 /// ## Restrictions
 ///
 /// Usage of the ``DependencyClient()`` macro does have a restriction to be aware of. If your
-/// client has a closure that is non-throwing and non-void returning like below, then you
-/// will get a compile-time error letting you know a default must be provided:
+/// client has a closure that is non-throwing (or uses typed throws) and non-void returning like
+/// below, then you will get a compile-time error letting you know a default must be provided:
 ///
 /// ```swift
 /// @DependencyClient
 /// struct APIClient {
-///   // 🛑 Default value required for non-throwing closure 'isFavorite'
+///   // 🛑 Default value required for closure 'isFavorite'
 ///   var isFavorite: () -> Bool
 /// }
 /// ```

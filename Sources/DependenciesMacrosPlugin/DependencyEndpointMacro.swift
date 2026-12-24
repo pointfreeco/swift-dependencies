@@ -95,7 +95,7 @@ public enum DependencyEndpointMacro: AccessorMacro, PeerMacro {
       unimplementedDefault = closure
     } else {
       unimplementedDefault = functionType.unimplementedDefault
-      if functionType.effectSpecifiers?.hasThrowsClause == true {
+      if functionType.effectSpecifiers?.throwsAnyError == true {
         unimplementedDefault.statements.append(
           """
           throw DependenciesMacros.Unimplemented("\(raw: unescapedIdentifier)")

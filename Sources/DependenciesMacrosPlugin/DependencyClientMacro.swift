@@ -33,7 +33,7 @@ public enum DependencyClientMacro: MemberAttributeMacro, MemberMacro {
     if let initializer = binding.initializer {
       guard try !initializer.diagnose(node, context: context).earlyOut
       else { return [] }
-    } else if functionType.effectSpecifiers?.hasThrowsClause != true,
+    } else if functionType.effectSpecifiers?.throwsAnyError != true,
       !functionType.isVoid,
       !functionType.isOptional
     {

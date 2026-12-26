@@ -84,7 +84,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         @DependencyEndpoint
         var endpoint: () -> Bool
             ┬───────────────────
-            ╰─ 🛑 Default value required for non-throwing closure 'endpoint'
+            ╰─ 🛑 Default value required for closure 'endpoint'
 
       Defaults are required so that the macro can generate a default, "unimplemented" version of the dependency. The default value can be anything and does not need to signify a real value. For example, if the endpoint returns a boolean, you can return 'false', or if it returns an array, you can return '[]'.
 
@@ -134,7 +134,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         @DependencyEndpoint
         var endpoint: (Int, Bool, String) -> Bool
             ┬────────────────────────────────────
-            ╰─ 🛑 Default value required for non-throwing closure 'endpoint'
+            ╰─ 🛑 Default value required for closure 'endpoint'
 
       Defaults are required so that the macro can generate a default, "unimplemented" version of the dependency. The default value can be anything and does not need to signify a real value. For example, if the endpoint returns a boolean, you can return 'false', or if it returns an array, you can return '[]'.
 
@@ -198,6 +198,115 @@ final class DependencyEndpointMacroTests: BaseTestCase {
       """#
     }
   }
+
+  #if canImport(SwiftSyntax600)
+    func testTypedThrows() {
+      assertMacro {
+        """
+        struct Client {
+          @DependencyEndpoint
+          var endpoint: (Int) throws(Failure) -> Void
+        }
+        """
+      } expansion: {
+        #"""
+        struct Client {
+          var endpoint: (Int) throws(Failure) -> Void {
+            get {
+              _endpoint
+            }
+            set {
+              _endpoint = newValue
+            }
+          }
+
+          private var _endpoint: (Int) throws(Failure) -> Void = { _ in
+            DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          }
+        }
+        """#
+      }
+    }
+
+    func testTypedThrows_AnyError() {
+      assertMacro {
+        """
+        struct Client {
+          @DependencyEndpoint
+          var endpoint: () throws(any Error) -> Bool
+        }
+        """
+      } expansion: {
+        #"""
+        struct Client {
+          var endpoint: () throws(any Error) -> Bool {
+            get {
+              _endpoint
+            }
+            set {
+              _endpoint = newValue
+            }
+          }
+
+          private var _endpoint: () throws(any Error) -> Bool = {
+            DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
+            throw DependenciesMacros.Unimplemented("endpoint")
+          }
+        }
+        """#
+      }
+    }
+
+    func testTypedThrows_MissingInitialValue() {
+      assertMacro {
+        """
+        struct Client {
+          @DependencyEndpoint
+          var endpoint: () throws(Failure) -> Bool
+        }
+        """
+      } diagnostics: {
+        """
+        struct Client {
+          @DependencyEndpoint
+          var endpoint: () throws(Failure) -> Bool
+              ┬───────────────────────────────────
+              ╰─ 🛑 Default value required for closure 'endpoint'
+
+        Defaults are required so that the macro can generate a default, "unimplemented" version of the dependency. The default value can be anything and does not need to signify a real value. For example, if the endpoint returns a boolean, you can return 'false', or if it returns an array, you can return '[]'.
+
+        See the documentation for @DependencyClient for more information: https://swiftpackageindex.com/pointfreeco/swift-dependencies/main/documentation/dependenciesmacros/dependencyclient()#Restrictions
+                 ✏️ Insert '= { <#Bool#> }'
+        }
+        """
+      } fixes: {
+        """
+        struct Client {
+          @DependencyEndpoint
+          var endpoint: () throws(Failure) -> Bool = { <#Bool#> }
+        }
+        """
+      } expansion: {
+        #"""
+        struct Client {
+          var endpoint: () throws(Failure) -> Bool {
+            get {
+              _endpoint
+            }
+            set {
+              _endpoint = newValue
+            }
+          }
+
+          private var _endpoint: () throws(Failure) -> Bool = {
+            DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
+            return <#Bool#>
+          }
+        }
+        """#
+      }
+    }
+  #endif
 
   func testTupleReturnValue() {
     assertMacro {

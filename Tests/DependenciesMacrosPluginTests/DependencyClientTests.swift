@@ -47,6 +47,52 @@
             """
       }
     }
+
+    func testUnimplementedWithTypedThrowingEndpoint() {
+      let client = ClientWithTypedThrowingEndpoints()
+
+      XCTExpectFailure {
+        $0.compactDescription == """
+          failed - Unimplemented: 'ClientWithTypedThrowingEndpoints.fetch'
+          """
+      }
+
+      do throws(ClientWithTypedThrowingEndpoints.Error) {
+        _ = try client.fetch(id: 42)
+        XCTFail("ClientWithTypedThrowingEndpoints.fetch should throw an error.")
+      } catch {
+        XCTAssertEqual(error, .notFound)
+      }
+    }
+
+    func testUnimplementedWithTypedThrowingOptionalEndpoint() async throws {
+      let client = ClientWithTypedThrowingEndpoints()
+      XCTExpectFailure {
+        $0.compactDescription == "failed - Unimplemented: 'ClientWithTypedThrowingEndpoints.name'"
+      }
+      let name = try await client.name()
+      XCTAssertNil(name)
+    }
+
+    func testUnimplementedWithNeverThrowingEndpoint() {
+      let client = ClientWithTypedThrowingEndpoints()
+      XCTExpectFailure {
+        $0.compactDescription == "failed - Unimplemented: 'ClientWithTypedThrowingEndpoints.reset'"
+      }
+      client.reset()
+    }
+
+    func testUnimplementedWithTypedThrowingVoidEndpoint() throws {
+      let client = ClientWithTypedThrowingEndpoints()
+
+      XCTExpectFailure {
+        $0.compactDescription == """
+          failed - Unimplemented: 'ClientWithTypedThrowingEndpoints.signOut'
+          """
+      }
+
+      try client.signOut()
+    }
   }
 
   @DependencyClient
@@ -59,5 +105,14 @@
     var fetch: () -> Int = { 42 }
     static let line = #line
     var fetchWithUnimplemented: () -> Int = { unimplemented(placeholder: 42) }
+  }
+
+  @DependencyClient
+  struct ClientWithTypedThrowingEndpoints {
+    enum Error: Swift.Error { case notFound }
+    var fetch: (_ id: Int) throws(Error) -> Int = { _ in throw .notFound }
+    var signOut: () throws(Error) -> Void
+    var name: () async throws(Error) -> String?
+    var reset: () throws(Never) -> Void
   }
 #endif

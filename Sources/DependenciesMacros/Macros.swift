@@ -83,13 +83,15 @@
 /// ## Restrictions
 ///
 /// Usage of the ``DependencyClient()`` macro does have a restriction to be aware of. If your
-/// client has a closure that is non-throwing and non-void returning like below, then you
-/// will get a compile-time error letting you know a default must be provided:
+/// client has a non-throwing endpoint or one with a specific error type, you must supply a
+/// default unless it returns `Void` or an optional. The macro treats `throws(Error)` as a
+/// specific error type because `Error` may be nested in the client. Use plain `throws` for
+/// an endpoint that can throw any error.
 ///
 /// ```swift
 /// @DependencyClient
 /// struct APIClient {
-///   // 🛑 Default value required for non-throwing closure 'isFavorite'
+///   // 🛑 Default value required for closure 'isFavorite'
 ///   var isFavorite: () -> Bool
 /// }
 /// ```
@@ -126,7 +128,8 @@ public macro DependencyClient() =
 /// ``DependencyClient``.
 ///
 /// If an "unimplemented" closure is invoked and not overridden, a test failure will be emitted, and
-/// the endpoint will throw an error if it is a throwing closure.
+/// the endpoint will throw an error if it uses untyped `throws`. An endpoint with a specific
+/// error type uses its supplied default, or returns `()` or `nil` when possible.
 ///
 /// If the closure this macro is applied to provides argument labels for the input tuple, then a
 /// corresponding method will also be generated with named labels. For example, this:

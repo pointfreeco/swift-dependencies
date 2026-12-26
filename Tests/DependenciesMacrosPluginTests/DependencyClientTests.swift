@@ -57,12 +57,29 @@
           """
       }
 
-      do throws(ClientWithTypedThrowingEndpoints.Failure) {
+      do throws(ClientWithTypedThrowingEndpoints.Error) {
         _ = try client.fetch(id: 42)
         XCTFail("ClientWithTypedThrowingEndpoints.fetch should throw an error.")
       } catch {
         XCTAssertEqual(error, .notFound)
       }
+    }
+
+    func testUnimplementedWithTypedThrowingOptionalEndpoint() async throws {
+      let client = ClientWithTypedThrowingEndpoints()
+      XCTExpectFailure {
+        $0.compactDescription == "failed - Unimplemented: 'ClientWithTypedThrowingEndpoints.name'"
+      }
+      let name = try await client.name()
+      XCTAssertNil(name)
+    }
+
+    func testUnimplementedWithNeverThrowingEndpoint() {
+      let client = ClientWithTypedThrowingEndpoints()
+      XCTExpectFailure {
+        $0.compactDescription == "failed - Unimplemented: 'ClientWithTypedThrowingEndpoints.reset'"
+      }
+      client.reset()
     }
 
     func testUnimplementedWithTypedThrowingVoidEndpoint() throws {
@@ -92,8 +109,10 @@
 
   @DependencyClient
   struct ClientWithTypedThrowingEndpoints {
-    enum Failure: Error { case notFound }
-    var fetch: (_ id: Int) throws(Failure) -> Int = { _ in throw .notFound }
-    var signOut: () throws(Failure) -> Void
+    enum Error: Swift.Error { case notFound }
+    var fetch: (_ id: Int) throws(Error) -> Int = { _ in throw .notFound }
+    var signOut: () throws(Error) -> Void
+    var name: () async throws(Error) -> String?
+    var reset: () throws(Never) -> Void
   }
 #endif

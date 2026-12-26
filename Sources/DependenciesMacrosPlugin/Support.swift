@@ -248,7 +248,8 @@ extension TypeEffectSpecifiersSyntax {
   var throwsAnyError: Bool {
     #if canImport(SwiftSyntax600)
       guard let errorType = throwsClause?.type else { return hasThrowsClause }
-      return ["Error", "any Error", "Swift.Error", "any Swift.Error"]
+      // An unqualified Error can be a nested type on the client.
+      return ["any Error", "Swift.Error", "any Swift.Error"]
         .contains(errorType.trimmedDescription)
     #else
       hasThrowsClause
